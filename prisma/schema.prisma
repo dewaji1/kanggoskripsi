@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id_user    String   @id @db.VarChar(36)
+  nama       String   @db.VarChar(100)
+  email      String   @unique @db.VarChar(100)
+  password   String   @db.VarChar(255)
+  role       String   @default("ANGGOTA") @db.VarChar(20)
+
+  // Relasi ke Anggota (1-1)
+  anggota    Anggota? 
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@map("user")
+}
+
+model Anggota {
+  id_anggota    String   @id @db.VarChar(36)
+  nisn          String   @unique @db.VarChar(20)
+  nama          String   @db.VarChar(100)
+  tempat_lahir  String   @db.VarChar(100)
+  tanggal_lahir DateTime
+  jenis_kelamin String   @db.VarChar(10)
+  alamat        String   @db.VarChar(255)
+  gol_darah     String   @db.VarChar(5)
+  agama         String   @db.VarChar(20)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  // Relasi ke User (FK unik, 1-1)
+  user_id String?  @unique @db.VarChar(36)
+  user    User?    @relation(fields: [user_id], references: [id_user])
+
+  // Relasi ke KtaDigital (1-1)
+  kta_digital KtaDigital?
+
+  @@map("anggota")
+}
+
+model KtaDigital {
+  id_kta         String   @id @db.VarChar(36)
+  anggota_id     String   @unique @db.VarChar(36) // FK unik ke Anggota
+  pdf_url        String   @db.VarChar(255)
+  pdf_hash       String   @db.VarChar(64) // SHA-256 hex
+  signature      String   @db.Text // Ed25519 signature Base64
+  public_key     String   @db.Text // Ed25519 public key Base64
+  qr_data        String?  @db.Text // Base64 QR code optional
+  created_at     DateTime @default(now())
+
+  anggota Anggota @relation(fields: [anggota_id], references: [id_anggota], onDelete: Cascade)
+
+  @@map("kta_digital")
+}
+
+model pengumuman {
+  id_pengumuman String   @id @db.VarChar(36)
+  judul         String   @db.VarChar(100)
+  author       String   @db.VarChar(100)
+  isi          String   @db.Text
+  tanggal      DateTime @default(now())
+
+  @@map("pengumuman")
+}
